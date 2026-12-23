@@ -1,0 +1,541 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+    function isShortString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // --- Validation Helpers (1:1 parity with Kotlin data models) ---
+
+    function isValidHunterProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isShortString(data.hunterName, 2, 24) &&
+             data.hunterClass in ['SHADOW_BLADE', 'VANGUARD', 'ARCANE_MAGE', 'VOID_REAPER'] &&
+             data.level is int && data.level >= 1 && data.level <= 999 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 100000000 &&
+             data.hunterRank in ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'MONARCH'] &&
+             data.str is int && data.str >= 1 && data.str <= 5000 &&
+             data.agi is int && data.agi >= 1 && data.agi <= 5000 &&
+             data.intel is int && data.intel >= 1 && data.intel <= 5000 &&
+             data.vit is int && data.vit >= 1 && data.vit <= 5000 &&
+             data.def is int && data.def >= 1 && data.def <= 5000 &&
+             data.skillPoints is int && data.skillPoints >= 0 && data.skillPoints <= 10000 &&
+             data.gold is int && data.gold >= 0 && data.gold <= 999999999 &&
+             data.dungeonKeys is int && data.dungeonKeys >= 0 && data.dungeonKeys <= 10000 &&
+             data.awakened is bool &&
+             isShortString(data.transformationForm, 1, 40) &&
+             isShortString(data.guildId, 0, 128) &&
+             isShortString(data.guildName, 0, 40) &&
+             data.pvpRating is int && data.pvpRating >= 0 && data.pvpRating <= 10000 &&
+             data.pvpWins is int && data.pvpWins >= 0 && data.pvpWins <= 100000 &&
+             data.pvpLosses is int && data.pvpLosses >= 0 && data.pvpLosses <= 100000 &&
+             data.completedMissions is int && data.completedMissions >= 0 && data.completedMissions <= 1000000 &&
+             isShortString(data.equippedWeapon, 0, 60) &&
+             isShortString(data.equippedArmor, 0, 60) &&
+             isShortString(data.equippedAccessory, 0, 60) &&
+             data.graphicsQuality in ['LOW', 'MEDIUM', 'HIGH', 'ULTRA'] &&
+             data.soundEnabled is bool &&
+             data.musicEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorldPresence(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isShortString(data.hunterName, 2, 24) &&
+             data.hunterRank in ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'MONARCH'] &&
+             data.hunterClass in ['SHADOW_BLADE', 'VANGUARD', 'ARCANE_MAGE', 'VOID_REAPER'] &&
+             data.level is int && data.level >= 1 && data.level <= 999 &&
+             isShortString(data.worldZone, 1, 40) &&
+             (data.posX is int || data.posX is float) && data.posX >= -200 && data.posX <= 200 &&
+             (data.posZ is int || data.posZ is float) && data.posZ >= -200 && data.posZ <= 200 &&
+             (data.facingYaw is int || data.facingYaw is float) &&
+             data.online is bool &&
+             isShortString(data.equippedWeapon, 0, 60) &&
+             isShortString(data.statusNote, 0, 80) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInventoryItem(data) {
+      return isShortString(data.name, 1, 60) &&
+             data.category in ['WEAPON', 'ARMOR', 'ACCESSORY', 'MATERIAL', 'CONSUMABLE', 'KEY'] &&
+             data.rarity in ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'] &&
+             data.powerBonus is int && data.powerBonus >= 0 && data.powerBonus <= 10000 &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 9999 &&
+             data.equipped is bool &&
+             data.sellValue is int && data.sellValue >= 0 && data.sellValue <= 1000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidShadowCompanion(data) {
+      return isShortString(data.name, 1, 40) &&
+             data.archetype in ['KNIGHT', 'ASSASSIN', 'ARCHER', 'MAGE', 'TITAN', 'WYVERN'] &&
+             data.role in ['TANK', 'DPS', 'SUPPORT', 'BOSS_BREAKER'] &&
+             data.grade in ['SOLDIER', 'ELITE', 'KNIGHT', 'GENERAL', 'MARSHAL', 'MONARCH'] &&
+             data.level is int && data.level >= 1 && data.level <= 200 &&
+             data.power is int && data.power >= 1 && data.power <= 50000 &&
+             data.evolutionStage is int && data.evolutionStage >= 1 && data.evolutionStage <= 5 &&
+             isShortString(data.skillName, 1, 40) &&
+             data.deployed is bool &&
+             data.formationSlot is int && data.formationSlot >= -1 && data.formationSlot <= 5 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOwnedDungeon(data) {
+      return isShortString(data.dungeonCode, 1, 40) &&
+             isShortString(data.title, 1, 60) &&
+             data.tier in ['NORMAL', 'RARE', 'EPIC', 'LEGENDARY', 'SECRET', 'BOSS', 'DIMENSIONAL'] &&
+             data.difficulty in ['NORMAL', 'HARD', 'NIGHTMARE', 'ABYSS'] &&
+             data.recommendedLevel is int && data.recommendedLevel >= 1 && data.recommendedLevel <= 200 &&
+             isShortString(data.minRank, 1, 10) &&
+             data.entryFee is int && data.entryFee >= 0 && data.entryFee <= 500000 &&
+             data.usesRemaining is int && data.usesRemaining >= 0 && data.usesRemaining <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMissionRecord(data) {
+      return isShortString(data.missionCode, 1, 50) &&
+             isShortString(data.title, 1, 80) &&
+             data.category in ['STORY', 'SIDE', 'REPEATABLE', 'HIDDEN', 'DUNGEON', 'GUILD', 'MULTIPLAYER', 'BOSS'] &&
+             isShortString(data.objective, 1, 140) &&
+             data.progress is int && data.progress >= 0 && data.progress <= 1000000 &&
+             data.target is int && data.target >= 1 && data.target <= 1000000 &&
+             data.rewardGold is int && data.rewardGold >= 0 && data.rewardGold <= 500000 &&
+             data.rewardXp is int && data.rewardXp >= 0 && data.rewardXp <= 500000 &&
+             data.rewardKeys is int && data.rewardKeys >= 0 && data.rewardKeys <= 50 &&
+             data.status in ['ACTIVE', 'COMPLETED', 'CLAIMED'] &&
+             data.repeatCount is int && data.repeatCount >= 0 && data.repeatCount <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFriendEntry(data) {
+      return isValidId(data.friendUid) &&
+             isShortString(data.friendName, 1, 30) &&
+             isShortString(data.friendRank, 1, 10) &&
+             data.relation in ['FRIEND', 'REQUEST_SENT', 'BLOCKED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMultiplayerRoom(data) {
+      return isValidId(data.ownerId) &&
+             isShortString(data.ownerName, 1, 30) &&
+             isShortString(data.roomName, 2, 48) &&
+             isShortString(data.inviteCode, 4, 12) &&
+             data.visibility in ['PUBLIC', 'PRIVATE'] &&
+             data.mode in ['DUNGEON', 'BOSS_RAID', 'PVP_1V1', 'PVP_2V2', 'TEAM_BATTLE', 'GUILD_WAR'] &&
+             isShortString(data.dungeonTier, 1, 20) &&
+             isShortString(data.difficulty, 1, 20) &&
+             data.maxPlayers is int && data.maxPlayers >= 1 && data.maxPlayers <= 5 &&
+             data.status in ['LOBBY', 'IN_COMBAT', 'COMPLETED'] &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 5 &&
+             data.memberUids[0] is string &&
+             data.readyUids is list && data.readyUids.size() <= 5 &&
+             (data.readyUids.size() == 0 || data.readyUids[0] is string) &&
+             data.membersSummary is list && data.membersSummary.size() <= 5 &&
+             (data.membersSummary.size() == 0 || data.membersSummary[0] is string) &&
+             data.bossHp is int && data.bossHp >= 0 && data.bossHp <= 50000000 &&
+             data.bossMaxHp is int && data.bossMaxHp >= 1 && data.bossMaxHp <= 50000000 &&
+             data.combatTick is int && data.combatTick >= 0 && data.combatTick <= 10000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoomCode(data) {
+      return data.ownerId == request.auth.uid &&
+             isValidId(data.roomId) &&
+             data.visibility in ['PUBLIC', 'PRIVATE'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidRoomMessage(data) {
+      return data.senderId == request.auth.uid &&
+             isValidId(data.scopeId) &&
+             isShortString(data.senderName, 1, 30) &&
+             isShortString(data.senderRank, 1, 10) &&
+             isShortString(data.text, 1, 280) &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 30 &&
+             request.auth.uid in data.memberUids &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidGuild(data) {
+      return isShortString(data.name, 2, 36) &&
+             isShortString(data.tag, 2, 6) &&
+             isValidId(data.leaderId) &&
+             isShortString(data.leaderName, 1, 30) &&
+             isShortString(data.description, 0, 200) &&
+             data.level is int && data.level >= 1 && data.level <= 100 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 100000000 &&
+             data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 30 &&
+             data.maxMembers is int && data.maxMembers >= 5 && data.maxMembers <= 30 &&
+             data.recruiting is bool &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 30 &&
+             data.memberUids[0] is string &&
+             data.officerUids is list && data.officerUids.size() <= 10 &&
+             (data.officerUids.size() == 0 || data.officerUids[0] is string) &&
+             data.guildMissionProgress is int && data.guildMissionProgress >= 0 && data.guildMissionProgress <= 1000000 &&
+             data.guildWarsWon is int && data.guildWarsWon >= 0 && data.guildWarsWon <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidListing(data) {
+      return isValidId(data.sellerId) &&
+             isShortString(data.sellerName, 1, 30) &&
+             isShortString(data.itemName, 1, 60) &&
+             data.category in ['WEAPON', 'ARMOR', 'ACCESSORY', 'MATERIAL', 'CONSUMABLE', 'KEY'] &&
+             data.rarity in ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'] &&
+             data.powerBonus is int && data.powerBonus >= 0 && data.powerBonus <= 10000 &&
+             data.priceGold is int && data.priceGold >= 1 && data.priceGold <= 99999999 &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 999 &&
+             data.status in ['ACTIVE', 'SOLD', 'CANCELLED'] &&
+             isShortString(data.buyerId, 0, 128) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPvpMatch(data) {
+      return data.playerUid == request.auth.uid &&
+             isShortString(data.playerName, 1, 30) &&
+             isShortString(data.hunterRank, 1, 10) &&
+             data.mode in ['PVP_1V1', 'PVP_2V2', 'TEAM_BATTLE', 'GUILD_WAR', 'RANKED', 'FRIENDLY'] &&
+             isShortString(data.opponentName, 1, 30) &&
+             data.result in ['WIN', 'LOSS'] &&
+             data.ratingDelta is int && data.ratingDelta >= -100 && data.ratingDelta <= 100 &&
+             data.newRating is int && data.newRating >= 0 && data.newRating <= 10000 &&
+             data.damageDealt is int && data.damageDealt >= 0 && data.damageDealt <= 10000000 &&
+             data.season == 'S1' &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWorldEvent(data) {
+      return isShortString(data.title, 2, 60) &&
+             data.eventType in ['WORLD_BOSS', 'SPECIAL_DUNGEON', 'GUILD_COMP', 'INVASION', 'GLOBAL_HUNT'] &&
+             isShortString(data.description, 2, 200) &&
+             isShortString(data.bossName, 2, 48) &&
+             data.bossHp is int && data.bossHp >= 0 && data.bossHp <= 100000000 &&
+             data.bossMaxHp is int && data.bossMaxHp >= 1 && data.bossMaxHp <= 100000000 &&
+             data.rewardPool is int && data.rewardPool >= 0 && data.rewardPool <= 10000000 &&
+             data.active is bool &&
+             data.participantsCount is int && data.participantsCount >= 0 && data.participantsCount <= 1000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorldChatMessage(data) {
+      return data.senderId == request.auth.uid &&
+             data.scopeId in ['GLOBAL', 'LFG', 'TRADE'] &&
+             isShortString(data.senderName, 1, 30) &&
+             isShortString(data.senderRank, 1, 10) &&
+             isShortString(data.text, 1, 240) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSafetyReport(data) {
+      return data.reporterId == request.auth.uid &&
+             isShortString(data.targetName, 1, 40) &&
+             isShortString(data.targetUid, 0, 128) &&
+             isShortString(data.reason, 2, 60) &&
+             isShortString(data.details, 0, 300) &&
+             data.status == 'SUBMITTED' &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Hunter Profile (strictly owner-isolated)
+    match /hunters/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'hunterName', 'hunterClass', 'level', 'xp', 'hunterRank', 'str', 'agi', 'intel', 'vit', 'def', 'skillPoints', 'gold', 'dungeonKeys', 'awakened', 'transformationForm', 'guildId', 'guildName', 'pvpRating', 'pvpWins', 'pvpLosses', 'completedMissions', 'equippedWeapon', 'equippedArmor', 'equippedAccessory', 'graphicsQuality', 'soundEnabled', 'musicEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'hunterName', 'hunterClass', 'level', 'xp', 'hunterRank', 'str', 'agi', 'intel', 'vit', 'def', 'skillPoints', 'gold', 'dungeonKeys', 'awakened', 'transformationForm', 'guildId', 'guildName', 'pvpRating', 'pvpWins', 'pvpLosses', 'completedMissions', 'equippedWeapon', 'equippedArmor', 'equippedAccessory', 'graphicsQuality', 'soundEnabled', 'musicEnabled', 'createdAt', 'updatedAt']) &&
+                       isValidHunterProfile(incoming());
+      allow update: if isValidHunterProfile(incoming()) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['hunterName', 'hunterClass', 'level', 'xp', 'hunterRank', 'str', 'agi', 'intel', 'vit', 'def', 'skillPoints', 'gold', 'dungeonKeys', 'awakened', 'transformationForm', 'guildId', 'guildName', 'pvpRating', 'pvpWins', 'pvpLosses', 'completedMissions', 'equippedWeapon', 'equippedArmor', 'equippedAccessory', 'graphicsQuality', 'soundEnabled', 'musicEnabled', 'updatedAt']);
+      allow delete: if isOwner(userId);
+
+      // Subcollections scoped by path wildcard {userId}
+      match /inventory/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+                         incoming().keys().hasAll(['name', 'category', 'rarity', 'powerBonus', 'quantity', 'equipped', 'sellValue', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'category', 'rarity', 'powerBonus', 'quantity', 'equipped', 'sellValue', 'createdAt', 'updatedAt']) &&
+                         isValidInventoryItem(incoming());
+        allow update: if isValidInventoryItem(incoming()) && isOwner(userId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'rarity', 'powerBonus', 'quantity', 'equipped', 'sellValue', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /shadows/{shadowId} {
+        allow get: if isOwner(userId) && isValidId(shadowId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(shadowId) &&
+                         incoming().keys().hasAll(['name', 'archetype', 'role', 'grade', 'level', 'power', 'evolutionStage', 'skillName', 'deployed', 'formationSlot', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'archetype', 'role', 'grade', 'level', 'power', 'evolutionStage', 'skillName', 'deployed', 'formationSlot', 'createdAt', 'updatedAt']) &&
+                         isValidShadowCompanion(incoming());
+        allow update: if isValidShadowCompanion(incoming()) && isOwner(userId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'archetype', 'role', 'grade', 'level', 'power', 'evolutionStage', 'skillName', 'deployed', 'formationSlot', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /ownedDungeons/{dungeonId} {
+        allow get: if isOwner(userId) && isValidId(dungeonId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(dungeonId) &&
+                         incoming().keys().hasAll(['dungeonCode', 'title', 'tier', 'difficulty', 'recommendedLevel', 'minRank', 'entryFee', 'usesRemaining', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['dungeonCode', 'title', 'tier', 'difficulty', 'recommendedLevel', 'minRank', 'entryFee', 'usesRemaining', 'createdAt', 'updatedAt']) &&
+                         isValidOwnedDungeon(incoming());
+        allow update: if isValidOwnedDungeon(incoming()) && isOwner(userId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['difficulty', 'usesRemaining', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /missions/{missionId} {
+        allow get: if isOwner(userId) && isValidId(missionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(missionId) &&
+                         incoming().keys().hasAll(['missionCode', 'title', 'category', 'objective', 'progress', 'target', 'rewardGold', 'rewardXp', 'rewardKeys', 'status', 'repeatCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['missionCode', 'title', 'category', 'objective', 'progress', 'target', 'rewardGold', 'rewardXp', 'rewardKeys', 'status', 'repeatCount', 'createdAt', 'updatedAt']) &&
+                         isValidMissionRecord(incoming());
+        allow update: if isValidMissionRecord(incoming()) && isOwner(userId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['progress', 'status', 'repeatCount', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /friends/{friendId} {
+        allow get: if isOwner(userId) && isValidId(friendId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(friendId) &&
+                         incoming().keys().hasAll(['friendUid', 'friendName', 'friendRank', 'relation', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['friendUid', 'friendName', 'friendRank', 'relation', 'createdAt', 'updatedAt']) &&
+                         isValidFriendEntry(incoming());
+        allow update: if isValidFriendEntry(incoming()) && isOwner(userId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['friendName', 'friendRank', 'relation', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // 2. Online World Presence (shared non-PII presence)
+    match /worldPresence/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.online == true;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'hunterName', 'hunterRank', 'hunterClass', 'level', 'worldZone', 'posX', 'posZ', 'facingYaw', 'online', 'equippedWeapon', 'statusNote', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'hunterName', 'hunterRank', 'hunterClass', 'level', 'worldZone', 'posX', 'posZ', 'facingYaw', 'online', 'equippedWeapon', 'statusNote', 'updatedAt']) &&
+                       isValidWorldPresence(incoming());
+      allow update: if isValidWorldPresence(incoming()) && isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['hunterName', 'hunterRank', 'hunterClass', 'level', 'worldZone', 'posX', 'posZ', 'facingYaw', 'online', 'equippedWeapon', 'statusNote', 'updatedAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    // 3. Multiplayer Rooms & Invite Codes
+    match /roomCodes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(code) &&
+                       incoming().keys().hasAll(['ownerId', 'roomId', 'visibility', 'createdAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'roomId', 'visibility', 'createdAt']) &&
+                       isValidRoomCode(incoming());
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId) &&
+                    (existing().visibility == 'PUBLIC' || request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || request.auth.uid in resource.data.memberUids);
+      allow create: if isSignedIn() && isValidId(roomId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['ownerId', 'ownerName', 'roomName', 'inviteCode', 'visibility', 'mode', 'dungeonTier', 'difficulty', 'maxPlayers', 'status', 'memberUids', 'readyUids', 'membersSummary', 'bossHp', 'bossMaxHp', 'combatTick', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'ownerName', 'roomName', 'inviteCode', 'visibility', 'mode', 'dungeonTier', 'difficulty', 'maxPlayers', 'status', 'memberUids', 'readyUids', 'membersSummary', 'bossHp', 'bossMaxHp', 'combatTick', 'createdAt', 'updatedAt']) &&
+                       isValidMultiplayerRoom(incoming());
+      allow update: if isSignedIn() && isValidMultiplayerRoom(incoming()) &&
+                       existing().status != 'COMPLETED' &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().inviteCode == existing().inviteCode &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Owner configures / starts / kicks / completes
+                         (existing().ownerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['roomName', 'visibility', 'difficulty', 'maxPlayers', 'status', 'memberUids', 'readyUids', 'membersSummary', 'bossHp', 'bossMaxHp', 'combatTick', 'updatedAt'])) ||
+                         // Action 2: Join lobby
+                         (existing().status == 'LOBBY' &&
+                          !(request.auth.uid in existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.size() <= existing().maxPlayers &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'membersSummary', 'updatedAt'])) ||
+                         // Action 3: Member toggles ready / leaves / deals combat damage
+                         (request.auth.uid in existing().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'readyUids', 'membersSummary', 'bossHp', 'combatTick', 'status', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+        allow create: if isSignedIn() && isValidId(messageId) &&
+                         incoming().scopeId == roomId &&
+                         incoming().keys().hasAll(['scopeId', 'senderId', 'senderName', 'senderRank', 'text', 'memberUids', 'createdAt']) &&
+                         incoming().keys().hasOnly(['scopeId', 'senderId', 'senderName', 'senderRank', 'text', 'memberUids', 'createdAt']) &&
+                         isValidRoomMessage(incoming());
+        allow delete: if isSignedIn() && existing().senderId == request.auth.uid;
+      }
+    }
+
+    // 4. Guilds
+    match /guilds/{guildId} {
+      allow get: if isSignedIn() && isValidId(guildId);
+      allow list: if isSignedIn() && resource.data.recruiting == true;
+      allow create: if isSignedIn() && isValidId(guildId) &&
+                       incoming().leaderId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['name', 'tag', 'leaderId', 'leaderName', 'description', 'level', 'xp', 'memberCount', 'maxMembers', 'recruiting', 'memberUids', 'officerUids', 'guildMissionProgress', 'guildWarsWon', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'tag', 'leaderId', 'leaderName', 'description', 'level', 'xp', 'memberCount', 'maxMembers', 'recruiting', 'memberUids', 'officerUids', 'guildMissionProgress', 'guildWarsWon', 'createdAt', 'updatedAt']) &&
+                       isValidGuild(incoming());
+      allow update: if isSignedIn() && isValidGuild(incoming()) &&
+                       incoming().leaderId == existing().leaderId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Leader / Officer management
+                         ((existing().leaderId == request.auth.uid || request.auth.uid in existing().officerUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['description', 'recruiting', 'officerUids', 'memberUids', 'memberCount', 'level', 'xp', 'guildMissionProgress', 'guildWarsWon', 'updatedAt'])) ||
+                         // Join recruiting guild
+                         (existing().recruiting == true &&
+                          !(request.auth.uid in existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.size() <= existing().maxMembers &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberCount', 'updatedAt'])) ||
+                         // Member contributes mission progress or leaves
+                         (request.auth.uid in existing().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberCount', 'xp', 'level', 'guildMissionProgress', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && existing().leaderId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+        allow create: if isSignedIn() && isValidId(messageId) &&
+                         incoming().scopeId == guildId &&
+                         incoming().keys().hasAll(['scopeId', 'senderId', 'senderName', 'senderRank', 'text', 'memberUids', 'createdAt']) &&
+                         incoming().keys().hasOnly(['scopeId', 'senderId', 'senderName', 'senderRank', 'text', 'memberUids', 'createdAt']) &&
+                         isValidRoomMessage(incoming());
+        allow delete: if isSignedIn() && existing().senderId == request.auth.uid;
+      }
+    }
+
+    // 5. Marketplace Listings
+    match /marketplace/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId);
+      allow list: if isSignedIn() && resource.data.status == 'ACTIVE';
+      allow create: if isSignedIn() && isValidId(listingId) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().buyerId == '' &&
+                       incoming().keys().hasAll(['sellerId', 'sellerName', 'itemName', 'category', 'rarity', 'powerBonus', 'priceGold', 'quantity', 'status', 'buyerId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sellerId', 'sellerName', 'itemName', 'category', 'rarity', 'powerBonus', 'priceGold', 'quantity', 'status', 'buyerId', 'createdAt', 'updatedAt']) &&
+                       isValidListing(incoming());
+      allow update: if isSignedIn() && isValidListing(incoming()) &&
+                       existing().status == 'ACTIVE' &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().priceGold == existing().priceGold &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Seller cancels listing
+                         (existing().sellerId == request.auth.uid &&
+                          incoming().status == 'CANCELLED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         // Buyer purchases active listing atomically
+                         (existing().sellerId != request.auth.uid &&
+                          incoming().status == 'SOLD' &&
+                          incoming().buyerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'buyerId', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && existing().sellerId == request.auth.uid;
+    }
+
+    // 6. PvP Matches & Seasonal Leaderboards
+    match /pvpMatches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId);
+      allow list: if isSignedIn() && resource.data.season == 'S1';
+      allow create: if isSignedIn() && isValidId(matchId) &&
+                       incoming().keys().hasAll(['playerUid', 'playerName', 'hunterRank', 'mode', 'opponentName', 'result', 'ratingDelta', 'newRating', 'damageDealt', 'season', 'createdAt']) &&
+                       incoming().keys().hasOnly(['playerUid', 'playerName', 'hunterRank', 'mode', 'opponentName', 'result', 'ratingDelta', 'newRating', 'damageDealt', 'season', 'createdAt']) &&
+                       isValidPvpMatch(incoming());
+    }
+
+    // 7. Global Online Events
+    match /worldEvents/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId);
+      allow list: if isSignedIn() && resource.data.active == true;
+      allow create: if isSignedIn() && isValidId(eventId) &&
+                       incoming().keys().hasAll(['title', 'eventType', 'description', 'bossName', 'bossHp', 'bossMaxHp', 'rewardPool', 'active', 'participantsCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'eventType', 'description', 'bossName', 'bossHp', 'bossMaxHp', 'rewardPool', 'active', 'participantsCount', 'createdAt', 'updatedAt']) &&
+                       isValidWorldEvent(incoming());
+      allow update: if isSignedIn() && isValidWorldEvent(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().bossMaxHp == existing().bossMaxHp &&
+                       incoming().bossHp <= existing().bossHp &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['bossHp', 'participantsCount', 'updatedAt']);
+    }
+
+    // 8. Global Association Chat (moderated channels)
+    match /worldChat/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn() && resource.data.scopeId in ['GLOBAL', 'LFG', 'TRADE'];
+      allow create: if isSignedIn() && isValidId(messageId) &&
+                       incoming().keys().hasAll(['scopeId', 'senderId', 'senderName', 'senderRank', 'text', 'createdAt']) &&
+                       incoming().keys().hasOnly(['scopeId', 'senderId', 'senderName', 'senderRank', 'text', 'createdAt']) &&
+                       isValidWorldChatMessage(incoming());
+      allow delete: if isSignedIn() && existing().senderId == request.auth.uid;
+    }
+
+    // 9. Safety Reports (reporter-isolated)
+    match /safetyReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(reportId) &&
+                       incoming().keys().hasAll(['reporterId', 'targetName', 'targetUid', 'reason', 'details', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'targetName', 'targetUid', 'reason', 'details', 'status', 'createdAt']) &&
+                       isValidSafetyReport(incoming());
+    }
+  }
+}

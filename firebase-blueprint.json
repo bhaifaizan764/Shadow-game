@@ -1,0 +1,373 @@
+{
+  "entities": {
+    "HunterProfile": {
+      "title": "HunterProfile",
+      "description": "Persistent player account profile, stats, rank, currency, and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "hunterName": { "type": "string" },
+        "hunterClass": { "type": "string", "enum": ["SHADOW_BLADE", "VANGUARD", "ARCANE_MAGE", "VOID_REAPER"] },
+        "level": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "hunterRank": { "type": "string", "enum": ["E", "D", "C", "B", "A", "S", "SS", "MONARCH"] },
+        "str": { "type": "integer" },
+        "agi": { "type": "integer" },
+        "intel": { "type": "integer" },
+        "vit": { "type": "integer" },
+        "def": { "type": "integer" },
+        "skillPoints": { "type": "integer" },
+        "gold": { "type": "integer" },
+        "dungeonKeys": { "type": "integer" },
+        "awakened": { "type": "boolean" },
+        "transformationForm": { "type": "string" },
+        "guildId": { "type": "string" },
+        "guildName": { "type": "string" },
+        "pvpRating": { "type": "integer" },
+        "pvpWins": { "type": "integer" },
+        "pvpLosses": { "type": "integer" },
+        "completedMissions": { "type": "integer" },
+        "equippedWeapon": { "type": "string" },
+        "equippedArmor": { "type": "string" },
+        "equippedAccessory": { "type": "string" },
+        "graphicsQuality": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "ULTRA"] },
+        "soundEnabled": { "type": "boolean" },
+        "musicEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "hunterName", "hunterClass", "level", "xp", "hunterRank", "createdAt", "updatedAt"]
+    },
+    "WorldPresence": {
+      "title": "WorldPresence",
+      "description": "Public real-time presence of online hunters in the shared 3D world plaza (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "hunterName": { "type": "string" },
+        "hunterRank": { "type": "string" },
+        "hunterClass": { "type": "string" },
+        "level": { "type": "integer" },
+        "worldZone": { "type": "string" },
+        "posX": { "type": "number" },
+        "posZ": { "type": "number" },
+        "facingYaw": { "type": "number" },
+        "online": { "type": "boolean" },
+        "equippedWeapon": { "type": "string" },
+        "statusNote": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "hunterName", "hunterRank", "hunterClass", "level", "worldZone", "posX", "posZ", "online", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Player-owned weapon, armor, accessory, material, consumable, or dungeon key.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["WEAPON", "ARMOR", "ACCESSORY", "MATERIAL", "CONSUMABLE", "KEY"] },
+        "rarity": { "type": "string", "enum": ["COMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC"] },
+        "powerBonus": { "type": "integer" },
+        "quantity": { "type": "integer" },
+        "equipped": { "type": "boolean" },
+        "sellValue": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "rarity", "powerBonus", "quantity", "equipped", "sellValue", "createdAt", "updatedAt"]
+    },
+    "ShadowCompanion": {
+      "title": "ShadowCompanion",
+      "description": "Extracted shadow army companion with role, evolution, and formation slot.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "archetype": { "type": "string", "enum": ["KNIGHT", "ASSASSIN", "ARCHER", "MAGE", "TITAN", "WYVERN"] },
+        "role": { "type": "string", "enum": ["TANK", "DPS", "SUPPORT", "BOSS_BREAKER"] },
+        "grade": { "type": "string", "enum": ["SOLDIER", "ELITE", "KNIGHT", "GENERAL", "MARSHAL", "MONARCH"] },
+        "level": { "type": "integer" },
+        "power": { "type": "integer" },
+        "evolutionStage": { "type": "integer" },
+        "skillName": { "type": "string" },
+        "deployed": { "type": "boolean" },
+        "formationSlot": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "archetype", "role", "grade", "level", "power", "evolutionStage", "skillName", "deployed", "formationSlot", "createdAt", "updatedAt"]
+    },
+    "OwnedDungeon": {
+      "title": "OwnedDungeon",
+      "description": "Server-persisted dungeon ownership certificate purchased via gold or keys.",
+      "type": "object",
+      "properties": {
+        "dungeonCode": { "type": "string" },
+        "title": { "type": "string" },
+        "tier": { "type": "string", "enum": ["NORMAL", "RARE", "EPIC", "LEGENDARY", "SECRET", "BOSS", "DIMENSIONAL"] },
+        "difficulty": { "type": "string", "enum": ["NORMAL", "HARD", "NIGHTMARE", "ABYSS"] },
+        "recommendedLevel": { "type": "integer" },
+        "minRank": { "type": "string" },
+        "entryFee": { "type": "integer" },
+        "usesRemaining": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dungeonCode", "title", "tier", "difficulty", "recommendedLevel", "minRank", "entryFee", "usesRemaining", "createdAt", "updatedAt"]
+    },
+    "MissionRecord": {
+      "title": "MissionRecord",
+      "description": "Unlimited mission progression record with no daily cap.",
+      "type": "object",
+      "properties": {
+        "missionCode": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["STORY", "SIDE", "REPEATABLE", "HIDDEN", "DUNGEON", "GUILD", "MULTIPLAYER", "BOSS"] },
+        "objective": { "type": "string" },
+        "progress": { "type": "integer" },
+        "target": { "type": "integer" },
+        "rewardGold": { "type": "integer" },
+        "rewardXp": { "type": "integer" },
+        "rewardKeys": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED", "CLAIMED"] },
+        "repeatCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["missionCode", "title", "category", "objective", "progress", "target", "rewardGold", "rewardXp", "rewardKeys", "status", "repeatCount", "createdAt", "updatedAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Social relationship or block entry for player safety.",
+      "type": "object",
+      "properties": {
+        "friendUid": { "type": "string" },
+        "friendName": { "type": "string" },
+        "friendRank": { "type": "string" },
+        "relation": { "type": "string", "enum": ["FRIEND", "REQUEST_SENT", "BLOCKED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["friendUid", "friendName", "friendRank", "relation", "createdAt", "updatedAt"]
+    },
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Cooperative dungeon, boss raid, or PvP room lobby with live synchronized boss HP.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "roomName": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "mode": { "type": "string", "enum": ["DUNGEON", "BOSS_RAID", "PVP_1V1", "PVP_2V2", "TEAM_BATTLE", "GUILD_WAR"] },
+        "dungeonTier": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "maxPlayers": { "type": "integer" },
+        "status": { "type": "string", "enum": ["LOBBY", "IN_COMBAT", "COMPLETED"] },
+        "memberUids": { "type": "array" },
+        "readyUids": { "type": "array" },
+        "membersSummary": { "type": "array" },
+        "bossHp": { "type": "integer" },
+        "bossMaxHp": { "type": "integer" },
+        "combatTick": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "roomName", "inviteCode", "visibility", "mode", "dungeonTier", "difficulty", "maxPlayers", "status", "memberUids", "readyUids", "membersSummary", "bossHp", "bossMaxHp", "combatTick", "createdAt", "updatedAt"]
+    },
+    "RoomCodePointer": {
+      "title": "RoomCodePointer",
+      "description": "Exact-lookup invite code pointer to a room without allowing room scraping.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "roomId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "roomId", "visibility", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Moderated in-game chat message for room, guild, or global association channel.",
+      "type": "object",
+      "properties": {
+        "scopeId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRank": { "type": "string" },
+        "text": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "senderRank", "text", "createdAt"]
+    },
+    "Guild": {
+      "title": "Guild",
+      "description": "Player-created Hunter Guild with officers, progression, missions, and war wins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tag": { "type": "string" },
+        "leaderId": { "type": "string" },
+        "leaderName": { "type": "string" },
+        "description": { "type": "string" },
+        "level": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "memberCount": { "type": "integer" },
+        "maxMembers": { "type": "integer" },
+        "recruiting": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "officerUids": { "type": "array" },
+        "guildMissionProgress": { "type": "integer" },
+        "guildWarsWon": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "tag", "leaderId", "leaderName", "description", "level", "xp", "memberCount", "maxMembers", "recruiting", "memberUids", "officerUids", "guildMissionProgress", "guildWarsWon", "createdAt", "updatedAt"]
+    },
+    "MarketplaceListing": {
+      "title": "MarketplaceListing",
+      "description": "Secure player-to-player or association marketplace listing.",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "itemName": { "type": "string" },
+        "category": { "type": "string" },
+        "rarity": { "type": "string" },
+        "powerBonus": { "type": "integer" },
+        "priceGold": { "type": "integer" },
+        "quantity": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SOLD", "CANCELLED"] },
+        "buyerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerId", "sellerName", "itemName", "category", "rarity", "powerBonus", "priceGold", "quantity", "status", "buyerId", "createdAt", "updatedAt"]
+    },
+    "PvpMatchRecord": {
+      "title": "PvpMatchRecord",
+      "description": "Recorded PvP battle outcome feeding seasonal leaderboards.",
+      "type": "object",
+      "properties": {
+        "playerUid": { "type": "string" },
+        "playerName": { "type": "string" },
+        "hunterRank": { "type": "string" },
+        "mode": { "type": "string", "enum": ["PVP_1V1", "PVP_2V2", "TEAM_BATTLE", "GUILD_WAR", "RANKED", "FRIENDLY"] },
+        "opponentName": { "type": "string" },
+        "result": { "type": "string", "enum": ["WIN", "LOSS"] },
+        "ratingDelta": { "type": "integer" },
+        "newRating": { "type": "integer" },
+        "damageDealt": { "type": "integer" },
+        "season": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["playerUid", "playerName", "hunterRank", "mode", "opponentName", "result", "ratingDelta", "newRating", "damageDealt", "season", "createdAt"]
+    },
+    "WorldEvent": {
+      "title": "WorldEvent",
+      "description": "Live global online event (world boss, invasion, special dungeon).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["WORLD_BOSS", "SPECIAL_DUNGEON", "GUILD_COMP", "INVASION", "GLOBAL_HUNT"] },
+        "description": { "type": "string" },
+        "bossName": { "type": "string" },
+        "bossHp": { "type": "integer" },
+        "bossMaxHp": { "type": "integer" },
+        "rewardPool": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "participantsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "eventType", "description", "bossName", "bossHp", "bossMaxHp", "rewardPool", "active", "participantsCount", "createdAt", "updatedAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Player safety report submitted for moderation review.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetName": { "type": "string" },
+        "targetUid": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetName", "targetUid", "reason", "details", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/hunters/{userId}": {
+      "schema": { "$ref": "#/entities/HunterProfile" },
+      "description": "Owner-isolated persistent hunter account profile."
+    },
+    "/hunters/{userId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Owner-isolated hunter inventory and equipped gear."
+    },
+    "/hunters/{userId}/shadows/{shadowId}": {
+      "schema": { "$ref": "#/entities/ShadowCompanion" },
+      "description": "Owner-isolated extracted shadow army companions."
+    },
+    "/hunters/{userId}/ownedDungeons/{dungeonId}": {
+      "schema": { "$ref": "#/entities/OwnedDungeon" },
+      "description": "Owner-isolated purchased dungeon access certificates."
+    },
+    "/hunters/{userId}/missions/{missionId}": {
+      "schema": { "$ref": "#/entities/MissionRecord" },
+      "description": "Owner-isolated unlimited missions and progress."
+    },
+    "/hunters/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Owner-isolated friends and blocked players."
+    },
+    "/worldPresence/{userId}": {
+      "schema": { "$ref": "#/entities/WorldPresence" },
+      "description": "Shared online hunter presence positions and status."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MultiplayerRoom" },
+      "description": "Multiplayer cooperative dungeon and PvP rooms."
+    },
+    "/roomCodes/{code}": {
+      "schema": { "$ref": "#/entities/RoomCodePointer" },
+      "description": "Direct-lookup invite code mapping to rooms."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Room chat messages scoped to denormalized memberUids."
+    },
+    "/guilds/{guildId}": {
+      "schema": { "$ref": "#/entities/Guild" },
+      "description": "Hunter guilds supporting officers, missions, and wars."
+    },
+    "/guilds/{guildId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Guild chat messages scoped to denormalized memberUids."
+    },
+    "/marketplace/{listingId}": {
+      "schema": { "$ref": "#/entities/MarketplaceListing" },
+      "description": "Global marketplace item listings."
+    },
+    "/pvpMatches/{matchId}": {
+      "schema": { "$ref": "#/entities/PvpMatchRecord" },
+      "description": "Seasonal PvP match records powering leaderboards."
+    },
+    "/worldEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/WorldEvent" },
+      "description": "Active global online events."
+    },
+    "/worldChat/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Moderated global association chat channels."
+    },
+    "/safetyReports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Player safety and abuse reports."
+    }
+  }
+}

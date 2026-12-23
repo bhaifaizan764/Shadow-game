@@ -1,0 +1,6 @@
+{
+  "name": "Shadow Ascension",
+  "description": "Online 3D multiplayer hunter RPG featuring real-time combat, cooperative dungeon raids, shadow army companions, guilds, PvP arenas, and unlimited missions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
